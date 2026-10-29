@@ -79,6 +79,20 @@ dotnet build "GMSRevitAddin\GMSRevitAddin.csproj" -c "Release R24"
     **elevated (Run as Administrator) terminal** to write there.
   - Note: if the matching Revit version is **running**, it locks the deployed DLL and the copy
     fails — close Revit before a Release build.
+  - Release configs set `DisableFastUpToDateCheck`, so Visual Studio always runs MSBuild (and thus
+    `DeployAddin`) even when no source changed — otherwise a wiped/recreated `C:\GMS\Revit\<ver>`
+    stays empty after a "successful" up-to-date build.
+- **Publishing to other machines** — `dotnet publish GMSRevitAddin\GMSRevitAddin.csproj -c "Release R26"`
+  (or VS **Publish** with `Properties/PublishProfiles/Revit2026.pubxml`). The `PackageAddin` target
+  writes `artifacts\Revit<ver>\` and a timestamped `artifacts\GMSRevitAddin-Revit<ver>-<stamp>.zip`
+  holding the payload, the generated manifest, and `Install.cmd`/`Install.ps1` (sources in
+  `GMSRevitAddin/Packaging/`). The end user runs `Install.cmd`: it elevates, refuses if that Revit is
+  running, and installs to the same two locations `DeployAddin` uses. The payload comes from
+  `$(TargetDir)` (already ODBC-flattened and trimmed by `TrimReleaseOutput`), **not** the SDK's
+  `PublishDir`, which is parked under `obj\` and unused. A publish runs a normal Release build
+  first, so it **also** deploys locally, exactly like a Release build of any version. The CLI
+  ignores a pubxml's `<Configuration>` — always pass `-c`. Other versions only need their own
+  `Revit20##.pubxml` (R24/R27: CLI via the `.csproj`, per the TFM caveat above).
 
 ## Live debugging
 

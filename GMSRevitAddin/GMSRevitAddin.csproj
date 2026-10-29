@@ -284,6 +284,25 @@
           Condition="'@(OdbcWinRuntime)' != ''" />
   </Target>
 
+  <!-- Visual Studio's fast up-to-date check skips MSBuild entirely when no source changed, so the
+       AfterTargets="Build" deploy below would silently not run — e.g. after the C:\GMS\Revit\<ver>
+       folder is recreated or wiped, a "successful" Release build leaves it empty. Release builds
+       always invoke MSBuild so they always deploy (csc still skips if nothing changed). -->
+  <PropertyGroup Condition="$(Configuration.StartsWith('Release'))">
+    <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
+  </PropertyGroup>
+
+  <!-- Release output trimming, ahead of DeployAddin. The publish package (PackageAddin) is built
+       from this same trimmed $(TargetDir). -->
+  <Target Name="TrimReleaseOutput" AfterTargets="Build" BeforeTargets="DeployAddin"
+          Condition="$(Configuration.StartsWith('Release'))">
+    <!-- Remove the Russian satellite resources Revit does not need. -->
+    <RemoveDir Directories="$(TargetDir)ru" />
+    <!-- Drop the non-Windows runtime copies of System.Data.Odbc (freebsd/linux/osx/etc.);
+         Revit only ever loads runtimes\win on Windows. -->
+    <RemoveDir Directories="$(TargetDir)runtimes\freebsd;$(TargetDir)runtimes\illumos;$(TargetDir)runtimes\ios;$(TargetDir)runtimes\linux;$(TargetDir)runtimes\osx;$(TargetDir)runtimes\solaris;$(TargetDir)runtimes\tvos" />
+  </Target>
+
   <!-- Deploy (Release configs only): place the build output in the version-specific install path
        referenced by the generated .addin manifest, and copy the manifest into Revit's machine-wide
        Addins folder so the add-in is discovered for all users. Both target folders are created if
@@ -292,11 +311,6 @@
        NOTE: Revit 2027+ changed the all-users manifest folder from ProgramData to Program Files. -->
   <Target Name="DeployAddin" AfterTargets="GenerateAddinManifest"
           Condition="$(Configuration.StartsWith('Release'))">
-    <!-- Remove the Russian satellite resources Revit does not need. -->
-    <RemoveDir Directories="$(TargetDir)ru" />
-    <!-- Drop the non-Windows runtime copies of System.Data.Odbc (freebsd/linux/osx/etc.);
-         Revit only ever loads runtimes\win on Windows. -->
-    <RemoveDir Directories="$(TargetDir)runtimes\freebsd;$(TargetDir)runtimes\illumos;$(TargetDir)runtimes\ios;$(TargetDir)runtimes\linux;$(TargetDir)runtimes\osx;$(TargetDir)runtimes\solaris;$(TargetDir)runtimes\tvos" />
     <ItemGroup>
       <DeployFiles Include="$(TargetDir)**\*" />
     </ItemGroup>
@@ -314,5 +328,47 @@
     <Copy SourceFiles="$(GeneratedAddin)"
           DestinationFolder="$(AddinManifestDir)"
           SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- Publish (Release configs only): package the add-in for installing on other machines.
+         dotnet publish GMSRevitAddin\GMSRevitAddin.csproj -c "Release R26"
+       (or Visual Studio: Publish with the matching Properties\PublishProfiles\Revit20##.pubxml).
+       Produces, under <repo>\artifacts\:
+         Revit<ver>\                                   unzipped package (handy to copy to a share)
+         GMSRevitAddin-Revit<ver>-<yyyyMMdd-HHmm>.zip  the same package, zipped
+       containing GMSRevitAddin\ (the payload), GMSRevitAddin.addin, RevitVersion.txt, and
+       Install.cmd / Install.ps1 (from Packaging\). The end user runs Install.cmd, which elevates and
+       copies the payload + manifest to exactly where DeployAddin puts them locally. Publish runs a
+       normal Release build first, so it ALSO deploys to this machine like any Release build.
+       The payload is taken from $(TargetDir) — NOT the SDK's PublishDir — because that is where
+       FlattenOdbcWindowsRuntime and TrimReleaseOutput have already fixed up the output, so the
+       package is byte-for-byte what a local Release deploy installs. PublishDir is moved under obj\
+       only so the SDK's own (unused, un-flattened) publish copy stays out of $(TargetDir), which
+       DeployAddin and this target both glob. -->
+  <PropertyGroup>
+    <PublishDir>$(BaseIntermediateOutputPath)publish\$(Configuration)\</PublishDir>
+    <AddinPackageRoot>$(MSBuildProjectDirectory)\..\artifacts\</AddinPackageRoot>
+  </PropertyGroup>
+  <Target Name="PackageAddin" AfterTargets="Publish">
+    <Error Condition="!$(Configuration.StartsWith('Release'))"
+           Text="Publish a Release configuration (e.g. -c &quot;Release R26&quot;), not '$(Configuration)'." />
+    <PropertyGroup>
+      <AddinPackageName>GMSRevitAddin-Revit$(RevitVersion)-$([System.DateTime]::Now.ToString('yyyyMMdd-HHmm'))</AddinPackageName>
+      <AddinPackageStaging>$(AddinPackageRoot)Revit$(RevitVersion)\</AddinPackageStaging>
+    </PropertyGroup>
+    <ItemGroup>
+      <AddinPayloadFiles Include="$(TargetDir)**\*" Exclude="$(TargetDir)GMSRevitAddin.addin" />
+      <AddinInstallerFiles Include="$(ProjectDir)Packaging\Install.cmd;$(ProjectDir)Packaging\Install.ps1" />
+    </ItemGroup>
+    <RemoveDir Directories="$(AddinPackageStaging)" />
+    <Copy SourceFiles="@(AddinPayloadFiles)"
+          DestinationFiles="@(AddinPayloadFiles->'$(AddinPackageStaging)GMSRevitAddin\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="$(TargetDir)GMSRevitAddin.addin;@(AddinInstallerFiles)"
+          DestinationFolder="$(AddinPackageStaging)" />
+    <WriteLinesToFile File="$(AddinPackageStaging)RevitVersion.txt" Lines="$(RevitVersion)" Overwrite="true" />
+    <ZipDirectory SourceDirectory="$(AddinPackageStaging)"
+                  DestinationFile="$(AddinPackageRoot)$(AddinPackageName).zip"
+                  Overwrite="true" />
+    <Message Importance="high" Text="GMSRevitAddin package for Revit $(RevitVersion): $([System.IO.Path]::GetFullPath('$(AddinPackageRoot)$(AddinPackageName).zip'))" />
   </Target>
 </Project>

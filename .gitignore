@@ -77,3 +77,6 @@ $RECYCLE.BIN/
 # Claude Code: settings.local.json is personal/machine-specific (permission allowlists etc.) and
 # should never be shared; settings.json (if one is added later) is the checked-in, shared config.
 .claude/settings.local.json
+
+# Packaged add-in output from `dotnet publish` (PackageAddin target)
+artifacts/
