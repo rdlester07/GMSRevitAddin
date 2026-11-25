@@ -20,6 +20,9 @@ namespace GMS.Tools.DetailItemPalette
         public static readonly DockablePaneId PaneId =
             new DockablePaneId(new Guid("A7B3C9D1-E2F4-4A5B-8C6D-7E8F9A0B1C2D"));
 
+        /// <summary>Sheet parameter whose value groups the pane's sheet list (see <see cref="SheetInfo.Grouping"/>).</summary>
+        internal const string SheetGroupingParameter = "Grouping - Usage";
+
         internal static DetailItemPalettePane? PaneInstance;
         internal static NavigateToSheetHandler? NavigateHandler;
         internal static ExternalEvent? NavigateEvent;
@@ -324,7 +327,8 @@ namespace GMS.Tools.DetailItemPalette
                             {
                                 SheetId = sheet.Id,
                                 SheetNumber = sheet.SheetNumber,
-                                SheetName = sheet.Name
+                                SheetName = sheet.Name,
+                                Grouping = ReadSheetGrouping(sheet)
                             };
                             sheetResults[sheet.Id.Value] = info;
                         }
@@ -335,6 +339,17 @@ namespace GMS.Tools.DetailItemPalette
 
             GmsLog.Info($"  Total sheets: {sheetResults.Count}");
             return [.. sheetResults.Values.OrderBy(s => s.SheetNumber)];
+        }
+
+        /// <summary>Reads the sheet's <see cref="SheetGroupingParameter"/> as display text: the raw
+        /// string for a Text parameter, otherwise Revit's formatted value (in case it was created as
+        /// a non-text type). Empty when the parameter is missing or blank.</summary>
+        private static string ReadSheetGrouping(ViewSheet sheet)
+        {
+            var p = sheet.LookupParameter(SheetGroupingParameter);
+            if (p == null || !p.HasValue) return string.Empty;
+            var value = p.StorageType == StorageType.String ? p.AsString() : p.AsValueString();
+            return value?.Trim() ?? string.Empty;
         }
     }
 }

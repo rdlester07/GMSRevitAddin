@@ -1,5 +1,7 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -67,8 +69,32 @@ namespace GMS.Tools.DetailItemPalette
                 string label = sheets.Count == 1 ? "1 sheet" : $"{sheets.Count} sheets";
                 SubHeaderLabel.Text = $"Found on {label}:";
                 PlaceholderText.Visibility = WpfVisibility.Collapsed;
-                SheetList.ItemsSource = sheets;
+                SheetList.ItemsSource = GroupSheets(sheets);
             }
+        }
+
+        private const string UngroupedName = "(No Grouping)";
+
+        /// <summary>Buckets sheets by their "Grouping - Usage" value. Groups sort alphabetically with
+        /// the ungrouped bucket last; sheets keep their incoming (sheet-number) order within a group.
+        /// When nothing is grouped, the single bucket's header is hidden so the list looks as before.</summary>
+        private static List<SheetGroup> GroupSheets(List<SheetInfo> sheets)
+        {
+            var groups = sheets
+                .GroupBy(s => s.Grouping, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(g => g.Key.Length == 0 ? 1 : 0)
+                .ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(g => new SheetGroup
+                {
+                    Name = g.Key.Length == 0 ? UngroupedName : g.First().Grouping,
+                    Sheets = g.ToList()
+                })
+                .ToList();
+
+            if (groups.Count == 1 && groups[0].Name == UngroupedName)
+                groups[0].ShowHeader = false;
+
+            return groups;
         }
 
         internal void ClearSheets()

@@ -77,17 +77,47 @@
                    Margin="8,6,8,0"
                    Visibility="Visible"/>
 
-        <!-- Scrollable list of sheet hyperlinks -->
+        <!-- Scrollable list of sheet hyperlinks, grouped by the sheets' "Grouping - Usage" value
+             (ItemsSource is a List<SheetGroup>; see GroupSheets in the code-behind). -->
         <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,4,0,0">
             <ItemsControl x:Name="SheetList" Margin="8,0,8,8">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Button Tag="{Binding}"
-                                Click="SheetButton_Click"
-                                Style="{StaticResource LinkButton}"
-                                Content="{Binding DisplayName}"
-                                Margin="0,3,0,0"
-                                HorizontalAlignment="Left"/>
+                        <StackPanel Margin="0,0,0,6">
+                            <!-- Group header: hidden when every sheet is ungrouped -->
+                            <Border BorderBrush="{DynamicResource PaletteMutedText}"
+                                    BorderThickness="0,0,0,1"
+                                    Margin="0,6,0,2"
+                                    Padding="0,0,0,2">
+                                <Border.Style>
+                                    <Style TargetType="{x:Type Border}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding ShowHeader}" Value="False">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock Text="{Binding HeaderText}"
+                                           Foreground="{DynamicResource PaletteSubText}"
+                                           FontWeight="SemiBold"
+                                           FontSize="11"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </Border>
+
+                            <ItemsControl ItemsSource="{Binding Sheets}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Tag="{Binding}"
+                                                Click="SheetButton_Click"
+                                                Style="{StaticResource LinkButton}"
+                                                Content="{Binding DisplayName}"
+                                                Margin="0,3,0,0"
+                                                HorizontalAlignment="Left"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
