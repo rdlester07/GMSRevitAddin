@@ -341,15 +341,9 @@ namespace GMS.Tools.DetailItemPalette
             return [.. sheetResults.Values.OrderBy(s => s.SheetNumber)];
         }
 
-        /// <summary>Reads the sheet's <see cref="SheetGroupingParameter"/> as display text: the raw
-        /// string for a Text parameter, otherwise Revit's formatted value (in case it was created as
-        /// a non-text type). Empty when the parameter is missing or blank.</summary>
-        private static string ReadSheetGrouping(ViewSheet sheet)
-        {
-            var p = sheet.LookupParameter(SheetGroupingParameter);
-            if (p == null || !p.HasValue) return string.Empty;
-            var value = p.StorageType == StorageType.String ? p.AsString() : p.AsValueString();
-            return value?.Trim() ?? string.Empty;
-        }
+        /// <summary>Reads the sheet's <see cref="SheetGroupingParameter"/> as display text (empty when
+        /// missing or blank). Also used by the Fastener Locations report.</summary>
+        internal static string ReadSheetGrouping(ViewSheet sheet) =>
+            RevitParameterHelper.GetDisplayString(sheet, SheetGroupingParameter);
     }
 }

@@ -545,6 +545,15 @@ namespace GMSRevitAddin
             //PushButton pbEditAnnotation = GMSDetailItems.AddItem(editAnnotationData) as PushButton;
             //pbEditAnnotation.ToolTip = "Pick a Detail Item Tag to edit the parameters of the Detail Item it tags.";
 
+            // "Fastener Locations" button — modeless report of every "Fasteners - Section" detail-item
+            // instance on a drafting view placed on a sheet, grouped by type then by sheet. See
+            // FastenerSectionReport.cs. The "FastenerSectionReport.LaunchForm" string is not compile-checked.
+            PushButtonData fastenerLocData = new PushButtonData("FastenerLocations", "Fastener" + System.Environment.NewLine + "Locations", thisAssemblyPath, "FastenerSectionReport.LaunchForm");
+            PushButton pbFastenerLoc = GMSDetailItems.AddItem(fastenerLocData) as PushButton;
+            pbFastenerLoc.ToolTip = "List every \"Fasteners - Section\" detail item on a drafting view placed on a sheet, grouped by type and then by sheet. Click a sheet to open it and select those fasteners.";
+            pbFastenerLoc.LargeImage = Icon("fastenerLocations_32.png");
+            pbFastenerLoc.Image = Icon("fastenerLocations_16.png");
+
             // "Cycle Worksets" button.
             PushButtonData cycleWorksetsData = new PushButtonData("Cycle Worksets", "Cycle" + System.Environment.NewLine + "Worksets", thisAssemblyPath, "CycleWorksets.LaunchForm");
             PushButton cwSettings = GMSToolsribbonPanel.AddItem(cycleWorksetsData) as PushButton;

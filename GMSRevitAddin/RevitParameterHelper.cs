@@ -20,6 +20,19 @@ namespace GMSRevitAddin
         }
 
         /// <summary>
+        /// Read a parameter as display text, whatever its storage type: the raw string for a Text
+        /// parameter, otherwise Revit's formatted value (e.g. a number with units). Trimmed; returns an
+        /// empty string (never null) when the element/parameter is absent or has no value.
+        /// </summary>
+        public static string GetDisplayString(Element element, string parameterName)
+        {
+            Parameter p = element == null ? null : element.LookupParameter(parameterName);
+            if (p == null || !p.HasValue) return string.Empty;
+            string value = p.StorageType == StorageType.String ? p.AsString() : p.AsValueString();
+            return value == null ? string.Empty : value.Trim();
+        }
+
+        /// <summary>
         /// Set a string parameter by name. Returns true on success. Logs (rather than throwing or
         /// silently swallowing) when the parameter is missing, read-only, or the write fails -
         /// e.g. on a checked-out/owned element in a workshared model.
