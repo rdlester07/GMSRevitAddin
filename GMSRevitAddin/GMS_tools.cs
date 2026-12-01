@@ -539,9 +539,11 @@ namespace GMSRevitAddin
             // entry covering every loadable-family category — so it would also swallow "Edit
             // Family" double-click everywhere else in the model; a pick tool avoids that.) See
             // GMSRevitAddin/EditDetailItemTag.cs.
-            PushButtonData editAnnotationData = new PushButtonData("EditDetailItemTag", "Edit" + System.Environment.NewLine + "Annotation", thisAssemblyPath, "EditDetailItemTag.EditDetailItemTagCommand");
-            PushButton pbEditAnnotation = GMSDetailItems.AddItem(editAnnotationData) as PushButton;
-            pbEditAnnotation.ToolTip = "Pick a Detail Item Tag to edit the parameters of the Detail Item it tags.";
+            // Button removed from the Detail Items panel at user request (2026-12-01). The
+            // EditDetailItemTag.EditDetailItemTagCommand command still exists; to restore, uncomment.
+            //PushButtonData editAnnotationData = new PushButtonData("EditDetailItemTag", "Edit" + System.Environment.NewLine + "Annotation", thisAssemblyPath, "EditDetailItemTag.EditDetailItemTagCommand");
+            //PushButton pbEditAnnotation = GMSDetailItems.AddItem(editAnnotationData) as PushButton;
+            //pbEditAnnotation.ToolTip = "Pick a Detail Item Tag to edit the parameters of the Detail Item it tags.";
 
             // "Cycle Worksets" button.
             PushButtonData cycleWorksetsData = new PushButtonData("Cycle Worksets", "Cycle" + System.Environment.NewLine + "Worksets", thisAssemblyPath, "CycleWorksets.LaunchForm");
