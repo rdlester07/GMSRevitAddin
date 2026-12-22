@@ -125,7 +125,6 @@ namespace PieceDescriptions
                     {"VM", "VERTICAL MULLION" },
                     {"VP", "VERTICAL PRESSURE BAR" },
                     {"VT", "VERTICAL TRIM" },
-
                     {"CU", "CUSTOMER PIECE" },
                     {"GK", "GASKET AT INFILL" },
                     {"GL", "GLAZING INFILL" },

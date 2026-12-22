@@ -53,14 +53,20 @@ namespace FastenerSectionReport
     public class FastenerTypeGroup
     {
         public string TypeName;
+        /// <summary>The type's "Component - Description" parameter value; empty when unset.</summary>
+        public string Description = string.Empty;
         public int InstanceCount;
         /// <summary>Every sheet, flat (for totals).</summary>
         public List<FastenerLocation> Locations = new List<FastenerLocation>();
         /// <summary>The same sheets grouped by "Grouping - Usage" — what the window and PDF display.</summary>
         public List<FastenerUsageGroup> Usages = new List<FastenerUsageGroup>();
 
-        public string HeaderText => string.Format("{0}  —  {1} instance{2} on {3} sheet{4}",
-            TypeName, InstanceCount, InstanceCount == 1 ? "" : "s", Locations.Count, Locations.Count == 1 ? "" : "s");
+        /// <summary>Heading line: the type name, with its Description beside it when it has one.</summary>
+        public string HeaderText => string.IsNullOrEmpty(Description) ? TypeName : TypeName + "  —  " + Description;
+
+        /// <summary>Second line under the heading.</summary>
+        public string CountText => string.Format("{0} instance{1} on {2} sheet{3}",
+            InstanceCount, InstanceCount == 1 ? "" : "s", Locations.Count, Locations.Count == 1 ? "" : "s");
     }
 
     /// <summary>Totals for the summary line, alongside the reported groups.</summary>
@@ -86,6 +92,13 @@ namespace FastenerSectionReport
 
         /// <summary>Groups one type's sheets by usage: groups alphabetical, "(No Grouping)" last,
         /// sheets keep their sheet-number order within a group.</summary>
+        /// <summary>Type parameter shown beside each type name.</summary>
+        internal const string TypeDescriptionParameter = "Component - Description";
+
+        /// <summary>The type's "Component - Description" value; empty when unset or missing.</summary>
+        private static string ReadTypeDescription(DB.FamilySymbol symbol)
+            => GMSRevitAddin.RevitParameterHelper.GetDisplayString(symbol, TypeDescriptionParameter);
+
         private static List<FastenerUsageGroup> GroupByUsage(List<FastenerLocation> locations)
         {
             return locations
@@ -284,6 +297,7 @@ namespace FastenerSectionReport
                 groups.Add(new FastenerTypeGroup
                 {
                     TypeName = symbol.Name,
+                    Description = ReadTypeDescription(symbol),
                     InstanceCount = reported,
                     Locations = locations,
                     Usages = GroupByUsage(locations)
@@ -440,6 +454,7 @@ namespace FastenerSectionReport
         {
             public FastenerTypeGroup Group;
             public Label Header;
+            public Label Counts;
             public FlowLayoutPanel Body;
             public List<FlowLayoutPanel> SheetFlows = new List<FlowLayoutPanel>();
             public bool Expanded = true;
@@ -547,10 +562,22 @@ namespace FastenerSectionReport
                     AutoSize = true,
                     Font = typeFont,
                     Cursor = Cursors.Hand,
-                    Margin = new Padding(0, 10, 0, 2),
+                    Margin = new Padding(0, 10, 0, 0),
                     Tag = section
                 };
                 section.Header.Click += (s, e) => SetExpanded(section, !section.Expanded);
+
+                // Counts sit on their own line under the name/description, lined up with the name
+                // (past the ▾ glyph), and stay visible when the type is collapsed.
+                section.Counts = new Label
+                {
+                    AutoSize = true,
+                    Text = g.CountText,
+                    Cursor = Cursors.Hand,
+                    Margin = new Padding(BodyIndent, 0, 0, 2),
+                    Tag = section
+                };
+                section.Counts.Click += (s, e) => SetExpanded(section, !section.Expanded);
 
                 section.Body = new FlowLayoutPanel
                 {
@@ -606,6 +633,7 @@ namespace FastenerSectionReport
                 }
 
                 _stack.Controls.Add(section.Header);
+                _stack.Controls.Add(section.Counts);
                 _stack.Controls.Add(section.Body);
                 _sections.Add(section);
                 SetExpanded(section, true);
@@ -628,6 +656,7 @@ namespace FastenerSectionReport
 
             foreach (TypeSection section in _sections)
             {
+                section.Counts.ForeColor = GMSRevitAddin.DarkTheme.CurrentMutedText;
                 foreach (FlowLayoutPanel flow in section.SheetFlows)
                 {
                     foreach (LinkLabel link in flow.Controls.OfType<LinkLabel>())
@@ -667,6 +696,7 @@ namespace FastenerSectionReport
             foreach (TypeSection section in _sections)
             {
                 section.Header.MaximumSize = new Size(width, 0);
+                section.Counts.MaximumSize = new Size(Math.Max(60, width - BodyIndent), 0);
                 foreach (Control c in section.Body.Controls)
                 {
                     if (c is FlowLayoutPanel flow)
@@ -743,6 +773,7 @@ namespace FastenerSectionReport
             foreach (FastenerTypeGroup g in _groups)
             {
                 pdf.AddText(g.HeaderText, 12, bold: true, spaceBefore: 12, keepWithNext: true);
+                pdf.AddText(g.CountText, 9.5f, indent: 14, spaceBefore: 1, gray: 0.4f, keepWithNext: true);
                 foreach (FastenerUsageGroup usage in g.Usages)
                 {
                     pdf.AddText(usage.Name + "  (" + usage.Sheets.Count + " sheet" + (usage.Sheets.Count == 1 ? "" : "s") + ")",
