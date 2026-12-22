@@ -130,7 +130,6 @@ namespace BySetForm
                         if (vName.Contains("U-") || vp.ViewType == ViewType.Elevation || vp.ViewType == ViewType.Detail)
                         {
                             views.Add(vp.Id);
-                            break;
                         }
                     }
                 }
@@ -588,10 +587,6 @@ namespace BySetForm
                                     }
                                 }
                             }
-                            else
-                            {
-                                MessageBox.Show("OwnerView not an elevation");
-                            }
                         }
                     }
                 }
@@ -741,7 +736,14 @@ namespace BySetForm
                                         }
                                     }
                                 }
-                                tr.Commit();
+                                if (error)
+                                {
+                                    tr.RollBack();
+                                }
+                                else
+                                {
+                                    tr.Commit();
+                                }
                             }
                             pf.IncrementWithText("Tag Update Complete");
                         }
@@ -783,7 +785,14 @@ namespace BySetForm
                                     }
                                 }
                             }
-                            tr.Commit();
+                            if (error)
+                            {
+                                tr.RollBack();
+                            }
+                            else
+                            {
+                                tr.Commit();
+                            }
                         }
                         pf.IncrementWithText("Tag Update Complete");
                     }

@@ -141,6 +141,12 @@ namespace ManualUpdateOrigins
                 using (ProgressForm.ProgressForm pgf = new ProgressForm.ProgressForm("Update Origins", null, 4 + familyInstances.Count(), string.Empty))
                 {
                     pgf.IncrementWithText("Gathering required parameter IDs.");
+
+                    // Groups the piece-tag and unit-tag transactions so any error undoes both: the error
+                    // dialogs say the update was canceled, so no partial changes may remain.
+                    using (TransactionGroup tg = new TransactionGroup(doc, "Update Origins"))
+                    {
+                    tg.Start();
                     using (Transaction tr = new Transaction(doc))
                     {
                         tr.Start("Origin Update");
@@ -433,7 +439,14 @@ namespace ManualUpdateOrigins
                             //    MessageBox.Show(sheetname + System.Environment.NewLine + detailNumber + System.Environment.NewLine + fi.Id + System.Environment.NewLine + fi.OwnerViewId);
                             //}
                         }
-                        tr.Commit();
+                        if (error)
+                        {
+                            tr.RollBack();
+                        }
+                        else if (tr.Commit() != TransactionStatus.Committed)
+                        {
+                            error = true;
+                        }
                     }
 
                     if (!error)
@@ -548,7 +561,14 @@ namespace ManualUpdateOrigins
                                     }
                                 }
                             }
-                            tr.Commit();
+                            if (error)
+                            {
+                                tr.RollBack();
+                            }
+                            else if (tr.Commit() != TransactionStatus.Committed)
+                            {
+                                error = true;
+                            }
                         }
 
                         try
@@ -556,6 +576,16 @@ namespace ManualUpdateOrigins
                             pgf.IncrementWithText("Processed 100% of unit tags.");
                         }
                         catch (System.Exception __ex) { GMSRevitAddin.GmsLog.Error("ManualUpdateOrigins", __ex); }
+                    }
+
+                    if (error)
+                    {
+                        tg.RollBack();
+                        // Failed (not Succeeded) so ExportParts.ExportPieces doesn't export stale tags.
+                        return Result.Failed;
+                    }
+
+                    tg.Commit();
                     }
                     return Result.Succeeded;
                 }

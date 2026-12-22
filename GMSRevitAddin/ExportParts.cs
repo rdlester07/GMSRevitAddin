@@ -754,9 +754,10 @@ namespace ExportParts
             Result tagResult = new ManualUpdateOrigins.ManualUpdate()
                 .Execute(commandData, ref message, elements);
 
-            // Abort if tags are locked by other users (ManualUpdate already explained why).
-            if (tagResult == Result.Cancelled)
-                return Result.Cancelled;
+            // Abort if tags are locked by other users (Cancelled) or the update hit an error and was
+            // rolled back (Failed). ManualUpdate already explained why.
+            if (tagResult != Result.Succeeded)
+                return tagResult;
 
             // 2. Export the full piece schedule to the per-project Access DB.
             return new Export().Execute(commandData, ref message, elements);

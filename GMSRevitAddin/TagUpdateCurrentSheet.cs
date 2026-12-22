@@ -53,8 +53,12 @@ namespace TagUpdateCurrentSheet
 
                 try
                 {
-                    // Each view placed on this sheet is processed in its own transaction so a failure
-                    // on one view's tags doesn't block updating the others.
+                    // Each view placed on this sheet gets its own transactions, grouped so that any error
+                    // undoes the whole sheet: the error dialogs say the update was canceled, so no partial
+                    // changes may remain. (An exception disposes the open group, which also rolls back.)
+                    using (TransactionGroup tg = new TransactionGroup(doc, "Update Tags - Current Sheet"))
+                    {
+                    tg.Start();
                     ISet<ElementId> views = viewSheet.GetAllPlacedViews();
                     foreach (ElementId eid in views)
                     {
@@ -300,7 +304,14 @@ namespace TagUpdateCurrentSheet
                                     }
                                 }
                             }
-                            tr.Commit();
+                            if (error)
+                            {
+                                tr.RollBack();
+                            }
+                            else
+                            {
+                                tr.Commit();
+                            }
                         }
                         if (!error)
                         {
@@ -412,8 +423,20 @@ namespace TagUpdateCurrentSheet
                                         }
                                     }
                                 }
-                                tr1.Commit();
+                                if (error)
+                                {
+                                    tr1.RollBack();
+                                }
+                                else
+                                {
+                                    tr1.Commit();
+                                }
                             }
+                        }
+
+                        if (error)
+                        {
+                            break;
                         }
 
                         // REMOVED (2026-08-18): this used to rename the model's *shared*
@@ -429,9 +452,20 @@ namespace TagUpdateCurrentSheet
                         // handlers) were removed at the same time — this was the third and last copy,
                         // reachable only via this ribbon command rather than a background event.
                     }
+
+                    if (error)
+                    {
+                        tg.RollBack();
+                    }
+                    else
+                    {
+                        tg.Commit();
+                    }
+                    }
                 }
                 catch (Exception excep)
                 {
+                    error = true;
                     GMSRevitAddin.GmsUi.ShowError(excep, "TUCS Error");
                 }
             }
@@ -440,7 +474,7 @@ namespace TagUpdateCurrentSheet
                 MessageBox.Show("Active view is not a sheet. If the current view is a sheet, deactive the viewport and try again.", "TUCS21 Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
 
-            return Result.Succeeded;
+            return error ? Result.Failed : Result.Succeeded;
         }
     }
 }
