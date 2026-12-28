@@ -152,7 +152,7 @@ namespace StockLengthOptimizer
         }
 
         /// <summary>Natural (numeric-aware) string compare, approximating the JS localeCompare(numeric:true).</summary>
-        private class NaturalComparer : IComparer<string>
+        internal class NaturalComparer : IComparer<string>
         {
             public static readonly NaturalComparer Instance = new NaturalComparer();
             public int Compare(string a, string b)

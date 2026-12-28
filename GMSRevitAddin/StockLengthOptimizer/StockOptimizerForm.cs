@@ -19,6 +19,7 @@ namespace StockLengthOptimizer
     public class StockOptimizerForm : Form
     {
         private readonly List<DieGroup> _dies;
+        private List<DieGroup> _optimizedDies = new List<DieGroup>();   // the checked dies _results was run on
         private List<OptimizeResult> _results;
         private readonly Theme _t;
 
@@ -28,9 +29,23 @@ namespace StockLengthOptimizer
         private string _summaryText = "";
         private DataGridView _dieGrid;
         private DataGridView _patGrid;
+        private DataGridView _filterGrid;
+        private Label _filterCount;
+        private Panel _filterPanel;
         private Button _exportBtn, _printBtn, _optimizeBtn;
 
         private static readonly string FontName = GMSRevitAddin.DarkTheme.UiFontName;
+
+        // Fonts are in points and grow with Windows display scaling; pixel sizes don't. Every fixed size
+        // that has to hold text goes through Px, or it clips at 125%/150%.
+        private static readonly float DpiScale = GetDpiScale();
+
+        private static float GetDpiScale()
+        {
+            using (var g = Graphics.FromHwnd(IntPtr.Zero)) return Math.Max(1f, g.DpiX / 96f);
+        }
+
+        private static int Px(int px) => (int)Math.Round(px * DpiScale);
 
         public StockOptimizerForm(List<DieGroup> dies, int finishCount, int skipped)
         {
@@ -38,15 +53,17 @@ namespace StockLengthOptimizer
             _t = Theme.Current();
 
             Text = "GMS — Stock Length Optimizer";
-            Width = 960;
-            Height = 700;
             StartPosition = FormStartPosition.CenterParent;
-            MinimumSize = new Size(780, 540);
             Font = new Font(FontName, 9f);
             BackColor = _t.FormBg;
             ForeColor = _t.Text;
 
             BuildUi(finishCount, skipped);
+
+            // Room for the die list plus the results, but never larger than the screen Revit is on.
+            Size screen = Screen.FromHandle(GMSRevitAddin.GmsUi.OwnerHandle).WorkingArea.Size;
+            MinimumSize = new Size(Math.Min(_filterPanel.Width + Px(740), screen.Width), Math.Min(Px(540), screen.Height));
+            Size = new Size(Math.Min(_filterPanel.Width + Px(960), screen.Width), Math.Min(Px(760), screen.Height));
         }
 
         // ============================ theme ============================
@@ -186,19 +203,21 @@ namespace StockLengthOptimizer
             settings.Controls.Add(_optimizeBtn);
 
             // ----- loaded info -----
+            // Distinct die numbers, matching the filter list (_dies has one entry per finish + die).
+            int dieNumbers = _dies.Select(d => d.Die).Distinct().Count();
             var loaded = new Label
             {
                 Dock = DockStyle.Top,
                 AutoSize = false,
-                Height = 24,
+                Height = Px(24),
                 BackColor = _t.PanelBg,
                 ForeColor = _t.Muted,
                 Padding = new Padding(14, 4, 12, 2),
                 Font = new Font(FontName, 8.5f),
-                Text = "Loaded " + _dies.Count + " die" + (_dies.Count != 1 ? "s" : "") +
+                Text = "Loaded " + dieNumbers + " die" + (dieNumbers != 1 ? "s" : "") +
                        " across " + finishCount + " finish" + (finishCount != 1 ? "es" : "") +
                        (skipped > 0 ? "   ·   skipped " + skipped + " blank/zero rows" : "") +
-                       ".   Set options and click Optimize."
+                       ".   Check the dies to include, set options and click Optimize."
             };
 
             // ----- stat cards (summary) -----
@@ -256,9 +275,152 @@ namespace StockLengthOptimizer
             Controls.Add(split);
             Controls.Add(_statsPanel);
             Controls.Add(loaded);
+            _filterPanel = BuildDieFilter();     // left of everything below the settings bar
+            Controls.Add(new Splitter { Dock = DockStyle.Left, Width = Px(5), BackColor = _t.FormBg, MinSize = Px(180), MinExtra = Px(400) });
+            Controls.Add(_filterPanel);
             Controls.Add(settings);
             Controls.Add(header);
             Controls.Add(bottomBar);
+        }
+
+        // ============================ die filter ============================
+
+        // Checklist of the die numbers in the cut list; only checked dies are optimized. One row per
+        // die NUMBER (a die in several finishes is several DieGroups, all covered by its one checkbox).
+        // A grid rather than a CheckedListBox because the latter always highlights in system blue.
+        private Panel BuildDieFilter()
+        {
+            var panel = new Panel { Dock = DockStyle.Left, BackColor = _t.FormBg, Padding = new Padding(Px(8), 0, Px(3), Px(6)) };
+
+            _filterGrid = MakeGrid();
+            _filterGrid.ColumnHeadersVisible = false;
+            _filterGrid.ShowCellToolTips = true;
+            _filterGrid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "Use", MinimumWidth = Px(30), Width = Px(30), AutoSizeMode = DataGridViewAutoSizeColumnMode.None });
+            _filterGrid.Columns.Add(TextCol("FDie", "Mark #", 60));
+            _filterGrid.Columns.Add(TextCol("FDesc", "Description", 40));
+            _filterGrid.Columns["FDesc"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            _filterGrid.Columns["FDesc"].DefaultCellStyle.ForeColor = _t.Muted;
+
+            foreach (var die in _dies.GroupBy(d => d.Die).OrderBy(g => g.Key, CutListReader.NaturalComparer.Instance))
+            {
+                string desc = die.Select(d => d.Desc).FirstOrDefault(d => !string.IsNullOrEmpty(d)) ?? "";
+                int i = _filterGrid.Rows.Add(true, die.Key, desc);
+                _filterGrid.Rows[i].Cells["FDesc"].ToolTipText = desc;
+            }
+
+            _filterGrid.CellPainting += PaintCheckBox;
+
+            // The grid is read-only, so toggling is done here: click anywhere on a row, or press Space.
+            // (CellMouseDown, not CellClick, so both halves of a fast double-click count.)
+            _filterGrid.CellMouseDown += (s, e) =>
+            {
+                if (e.Button == MouseButtons.Left && e.RowIndex >= 0) ToggleDie(_filterGrid.Rows[e.RowIndex]);
+            };
+            _filterGrid.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode != Keys.Space || _filterGrid.CurrentRow == null) return;
+                ToggleDie(_filterGrid.CurrentRow);
+                e.Handled = true;
+            };
+
+            var buttons = new TableLayoutPanel { Dock = DockStyle.Top, Height = Px(BtnHeight + 8), ColumnCount = 2, RowCount = 1, BackColor = _t.FormBg };
+            buttons.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            buttons.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            var all = FilterButton("Select All");
+            all.Click += (s, e) => SetAllDies(true);
+            var none = FilterButton("Deselect All");
+            none.Click += (s, e) => SetAllDies(false);
+            buttons.Controls.Add(all, 0, 0);
+            buttons.Controls.Add(none, 1, 0);
+
+            _filterCount = SectionHeader("");
+
+            panel.Controls.Add(_filterGrid);
+            panel.Controls.Add(buttons);
+            panel.Controls.Add(_filterCount);
+            UpdateFilterState();
+
+            // Wide enough for the longest die number, description (up to a limit) and the heading; the
+            // splitter beside the panel lets the user widen it further.
+            int dieW = 0, descW = 0;
+            foreach (DataGridViewRow row in _filterGrid.Rows)
+            {
+                dieW = Math.Max(dieW, TextRenderer.MeasureText((string)row.Cells["FDie"].Value, _filterGrid.Font).Width);
+                descW = Math.Max(descW, TextRenderer.MeasureText((string)row.Cells["FDesc"].Value, _filterGrid.Font).Width);
+            }
+            int listW = Px(30) + Math.Max(dieW, Px(60)) + Math.Min(descW, Px(230)) + SystemInformation.VerticalScrollBarWidth + Px(30);
+            int headW = TextRenderer.MeasureText(_filterCount.Text, _filterCount.Font).Width + Px(10);
+            panel.Width = Math.Max(Math.Max(listW, headW), Px(260)) + panel.Padding.Horizontal;
+            return panel;
+        }
+
+        // The native check box glyph is silently dropped when display scaling makes it too big for the
+        // cell, and is always white, so draw one that scales and follows the theme.
+        private void PaintCheckBox(object sender, DataGridViewCellPaintingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex != _filterGrid.Columns["Use"].Index) return;
+            e.Paint(e.CellBounds, DataGridViewPaintParts.All & ~DataGridViewPaintParts.ContentForeground);
+
+            int sz = Px(14);
+            var box = new Rectangle(e.CellBounds.X + (e.CellBounds.Width - sz) / 2, e.CellBounds.Y + (e.CellBounds.Height - sz) / 2, sz, sz);
+            bool on = e.Value is bool b && b;
+            var old = e.Graphics.SmoothingMode;
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using (var path = RoundedPath(box, Px(2)))
+            using (var fill = new SolidBrush(on ? _t.Text : _t.GridBg))
+            using (var border = new Pen(on ? _t.Text : _t.Muted, DpiScale))
+            {
+                e.Graphics.FillPath(fill, path);
+                e.Graphics.DrawPath(border, path);
+            }
+            if (on)
+                using (var tick = new Pen(_t.GridBg, 2f * DpiScale))
+                    e.Graphics.DrawLines(tick, new[]
+                    {
+                        new PointF(box.X + sz * 0.22f, box.Y + sz * 0.52f),
+                        new PointF(box.X + sz * 0.42f, box.Y + sz * 0.72f),
+                        new PointF(box.X + sz * 0.78f, box.Y + sz * 0.30f)
+                    });
+            e.Graphics.SmoothingMode = old;
+            e.Handled = true;
+        }
+
+        private Button FilterButton(string text)
+        {
+            var b = SecondaryButton(text);
+            b.Font = new Font(FontName, 8.5f);
+            b.Padding = Padding.Empty;
+            b.Margin = new Padding(2, 2, 2, 6);
+            b.Dock = DockStyle.Fill;
+            return b;
+        }
+
+        private static bool IsChecked(DataGridViewRow row) => (bool)row.Cells["Use"].Value;
+
+        private void ToggleDie(DataGridViewRow row)
+        {
+            row.Cells["Use"].Value = !IsChecked(row);
+            UpdateFilterState();
+        }
+
+        private void SetAllDies(bool on)
+        {
+            foreach (DataGridViewRow row in _filterGrid.Rows) row.Cells["Use"].Value = on;
+            UpdateFilterState();
+        }
+
+        private void UpdateFilterState()
+        {
+            int n = _filterGrid.Rows.Cast<DataGridViewRow>().Count(IsChecked);
+            _filterCount.Text = "Dies to optimize (" + n + " of " + _filterGrid.Rows.Count + ")";
+            _optimizeBtn.Enabled = n > 0;
+        }
+
+        private List<DieGroup> CheckedDies()
+        {
+            var on = new HashSet<string>(_filterGrid.Rows.Cast<DataGridViewRow>()
+                .Where(IsChecked).Select(r => (string)r.Cells["FDie"].Value));
+            return _dies.Where(d => on.Contains(d.Die)).ToList();
         }
 
         private FlowLayoutPanel BuildToolbar()
@@ -279,7 +441,7 @@ namespace StockLengthOptimizer
         private Label SectionHeader(string text) => new Label
         {
             Dock = DockStyle.Top,
-            Height = 26,
+            Height = Px(26),
             Text = text,
             ForeColor = _t.Accent,
             BackColor = _t.FormBg,
@@ -311,7 +473,8 @@ namespace StockLengthOptimizer
                 return;
             }
 
-            _results = StockOptimizer.RunRecommend(_dies, set);
+            _optimizedDies = CheckedDies();
+            _results = StockOptimizer.RunRecommend(_optimizedDies, set);
             RenderResults();
             _exportBtn.Enabled = _results.Any(r => r.Error == null);
             _printBtn.Enabled = _exportBtn.Enabled;
@@ -322,11 +485,10 @@ namespace StockLengthOptimizer
         private void RenderResults()
         {
             int totBars = 0; double totPurchased = 0, totReq = 0, totReqWt = 0, totPurWt = 0; bool anyWt = false;
-            int dieCount = 0;
+            int dieCount = _results.Where(r => r.Error == null).Select(r => r.Die).Distinct().Count();
             foreach (var r in _results)
             {
                 if (r.Error != null) continue;
-                dieCount++;
                 totBars += r.Bars; totPurchased += r.Purchased; totReq += r.TotalReq;
                 if (r.Wpf > 0) { totReqWt += r.TotalReq / 12 * r.Wpf; totPurWt += r.Purchased / 12 * r.Wpf; anyWt = true; }
             }
@@ -571,7 +733,7 @@ namespace StockLengthOptimizer
             // ---- Requirements (input breakdown by length) ----
             var req = new XlsxWriter.Sheet { Name = "Requirements" };
             req.Rows.Add(H(new[] { "Finish", "Mark #", "Description", "Length", "Length (ft)", "Qty", "Wt/ft (lb)" }));
-            foreach (var g in _dies)
+            foreach (var g in _optimizedDies)   // not _dies: match the results being exported
             {
                 foreach (var kv in g.Lens.OrderByDescending(e => e.Key))
                     req.Rows.Add(new List<XlsxWriter.Cell>
@@ -666,7 +828,7 @@ namespace StockLengthOptimizer
         // Flat stat card: big value over a muted caption, thin themed border.
         private Panel StatCard(string value, string caption, Color? valueColor)
         {
-            var card = new Panel { Width = 210, Height = 58, Margin = new Padding(5), BackColor = _t.CardBg };
+            var card = new Panel { Width = Px(210), Height = Px(58), Margin = new Padding(5), BackColor = _t.CardBg };
             card.Paint += (s, e) =>
             {
                 e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
@@ -690,7 +852,7 @@ namespace StockLengthOptimizer
                 Text = caption.ToUpperInvariant(),
                 AutoSize = false,
                 Dock = DockStyle.Bottom,
-                Height = 18,
+                Height = Px(18),
                 TextAlign = ContentAlignment.MiddleLeft,
                 Padding = new Padding(12, 0, 6, 5),
                 Font = new Font(FontName, 7.5f),
@@ -776,8 +938,8 @@ namespace StockLengthOptimizer
                 BackgroundColor = _t.GridBg,
                 GridColor = _t.GridLine,
                 Font = new Font(FontName, 9f),
-                RowTemplate = { Height = 24 },
-                ColumnHeadersHeight = 30
+                RowTemplate = { Height = Px(24) },
+                ColumnHeadersHeight = Px(30)
             };
             g.DefaultCellStyle.BackColor = _t.GridBg;
             g.DefaultCellStyle.ForeColor = _t.Text;
