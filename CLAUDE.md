@@ -354,5 +354,9 @@ files.
   there and consumed by `ExportParts.cs` as the Access target path). `SettingsForm` also shows a
   read-only "which build is this" line (`GmsVersion.Number` + `GmsVersion.BuildTimestamp`) — its title
   bar used to hard-code a static, never-updated `"v1.0.0"` instead; that's gone now.
+  Its styling beyond `DarkTheme` (padded fields, muted hints, dark title bar) is in `SettingsForm.Look.cs`,
+  kept free of Revit API types so it can be rendered outside Revit; its check boxes are the gray-scale
+  `ThemedCheckBox`. `"Fastener Image Scale"` is no longer editable there, but `LoadConfig` still creates it
+  and `UpdateSchedules.cs` still reads it.
 - The `Resources/` PNGs are embedded as WPF resources and referenced via
   `pack://application:,,,/GMSRevitAddin;component/Resources/...` URIs in the ribbon.

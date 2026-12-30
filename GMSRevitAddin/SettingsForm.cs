@@ -26,8 +26,8 @@ using TaskDialog = Autodesk.Revit.UI.TaskDialog;
 namespace SettingsForm
 {
     /// <summary>
-    /// The GMS Tools "Settings" dialog. Shows/edits the per-project "Parts Manager Location" and
-    /// "Fastener Image Scale" Revit GlobalParameters, the schedule export names/folder (see
+    /// The GMS Tools "Settings" dialog. Shows/edits the per-project "Parts Manager Location"
+    /// Revit GlobalParameter, the schedule export names/folder (see
     /// <c>ScheduleExport.ScheduleExportSettings</c>), several add-in behavior toggles persisted in
     /// <c>Properties.Settings</c> (warning suppression, unit-line visibility, open-original/open-new
     /// on link, view-name display), and hosts the "Purge Linked Model" and "Batch Update View Names"
@@ -48,11 +48,7 @@ namespace SettingsForm
         /// </summary>
         private void SettingsForm_Load(object sender, EventArgs e)
         {
-            // buttonClose is the dialog's only "proceed" action (no separate Cancel), so it gets the
-            // primary treatment; buttonPurge stays neutral gray since it's a distinct, riskier action
-            // that shouldn't be the visually emphasized control.
-            GMSRevitAddin.DarkTheme.MarkPrimary(buttonClose);
-            GMSRevitAddin.DarkTheme.Apply(this);
+            ApplyLook();
             this.ActiveControl = buttonClose;
 
             // There's no meaningful version number to show (the csproj never sets an
@@ -144,28 +140,6 @@ namespace SettingsForm
             {
                 checkBoxViewName.Checked = false;
             }
-
-            // "IsUniqueName" returning false means the GlobalParameter already exists — read its
-            // current value; otherwise default the control to 10 (matches LoadConfig's default).
-            if (!GlobalParametersManager.IsUniqueName(LaunchForm.docu, "Fastener Image Scale"))
-            {
-                ElementId fsGpId = ElementId.InvalidElementId;
-                fsGpId = GlobalParametersManager.FindByName(LaunchForm.docu, "Fastener Image Scale");
-                if(fsGpId != ElementId.InvalidElementId)
-                {
-                    GlobalParameter fsGp = LaunchForm.docu.GetElement(fsGpId) as GlobalParameter;
-                    IntegerParameterValue integerParameterValue = fsGp.GetValue() as IntegerParameterValue;
-                    numericUpDownFastenerScale.Value = integerParameterValue.Value;
-                }
-                else
-                {
-                    numericUpDownFastenerScale.Value = 10;
-                }
-            }
-            else
-            {
-                numericUpDownFastenerScale.Value = 10;
-            }
         }
 
         /// <summary>Fills the schedule export fields. Like the Parts Manager field, they are disabled
@@ -177,7 +151,10 @@ namespace SettingsForm
             textBoxScheduleFolder.Enabled = available;
             buttonBrowseForScheduleFolder.Enabled = available;
             if (!available)
+            {
+                labelHintProject.Text = "The Parts Manager and export settings need a workshared project that isn't detached.";
                 return;
+            }
 
             Document doc = LaunchForm.docu;
             textBoxSchedule1.Text = ScheduleExport.ScheduleExportSettings.Read(doc, ScheduleExport.ScheduleExportSettings.Schedule1Parameter);
@@ -248,8 +225,8 @@ namespace SettingsForm
             }
         }
 
-        /// <summary>Persists the checkbox settings + fastener scale back to <c>Properties.Settings</c>
-        /// / the "Fastener Image Scale" GlobalParameter, then closes the dialog.</summary>
+        /// <summary>Saves the schedule export fields to the project and the checkbox settings to
+        /// <c>Properties.Settings</c>, then closes the dialog.</summary>
         private void buttonClose_Click(object sender, EventArgs e)
         {
             if (!SaveScheduleExportSettings())
@@ -288,24 +265,6 @@ namespace SettingsForm
             {
                 GMSRevitAddin.Properties.Settings.Default.ViewName = false;
                 GMSRevitAddin.Properties.Settings.Default.Save();
-            }
-
-            if (!GlobalParametersManager.IsUniqueName(LaunchForm.docu, "Fastener Image Scale"))
-            {
-                ElementId fsGpId = ElementId.InvalidElementId;
-                fsGpId = GlobalParametersManager.FindByName(LaunchForm.docu, "Fastener Image Scale");
-                if (fsGpId != ElementId.InvalidElementId)
-                {
-                    using (Transaction tr = new Transaction(LaunchForm.docu))
-                    {
-                        tr.Start("Update Fastener Image Scale Parameter");
-                        GlobalParameter fsGp = LaunchForm.docu.GetElement(fsGpId) as GlobalParameter;
-                        IntegerParameterValue integerParameterValue = fsGp.GetValue() as IntegerParameterValue;
-                        integerParameterValue.Value = Convert.ToInt32(numericUpDownFastenerScale.Value);
-                        fsGp.SetValue(integerParameterValue);
-                        tr.Commit();
-                    }
-                }
             }
 
             LaunchForm.thisForm.Close();
