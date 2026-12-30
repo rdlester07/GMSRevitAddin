@@ -449,6 +449,13 @@ namespace GMSRevitAddin
             BitmapImage pb2Image = Icon("Export.png");
             pb2.LargeImage = pb2Image;
 
+            // "Export Schedules" button — the two schedules and folder come from GMS Settings.
+            PushButtonData exportSchedulesData = new PushButtonData("ExportSchedules", "Export" + System.Environment.NewLine + "Schedules", thisAssemblyPath, "ScheduleExport.ExportSchedules");
+            PushButton pbExportSchedules = GMSPieceExtraction.AddItem(exportSchedulesData) as PushButton;
+            pbExportSchedules.ToolTip = "Export the two schedules named in GMS Settings to comma-separated text files.";
+            pbExportSchedules.LargeImage = Icon("exportSchedules_32.png");
+            pbExportSchedules.Image = Icon("exportSchedules_16.png");
+
             // "Tag Units" button.
             PushButtonData UnitTagData = new PushButtonData("Tag Units", "Tag" + System.Environment.NewLine + "Units", _path, "TagUnits.TagUnits");
             PushButton pbUnitTag = GMSTagging.AddItem(UnitTagData) as PushButton;

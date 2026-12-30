@@ -341,6 +341,13 @@ files.
   **only around the `ShowElements` call** (so no unrelated dialog is suppressed). Note: `ExportResultsForm.cs`
   aliases `ElementId` and avoids `using Autodesk.Revit.DB;` because `Form`/`Color` collide between
   `Autodesk.Revit.DB` and WinForms/`System.Drawing`.
+- **Schedule export** ([`ExportSchedules.cs`](GMSRevitAddin/ExportSchedules.cs)) — the "Export
+  Schedules" button writes two schedules to comma-separated `.txt` files (UTF-8 without BOM, one heading
+  row, overwritten each run). In the Export Units file, `UnitMarkSplit` replaces the "Unit - Mark Number"
+  column with "Prefix" and "Number", divided at the first `-`. The names and folder are the GlobalParameters `"Schedule Export 1 Name"`,
+  `"Schedule Export 2 Name"` and `"Schedule Export Folder"`, edited in `SettingsForm`
+  (labeled "Export Units" and "Export Pieces") and created only
+  when first saved (not by `LoadConfig`). The folder is stored as the share path and shown as `J:`.
 - **Configuration** is split: WinForms/UI state lives in `Properties.Settings` (`app.config`), while
   some project settings (e.g. Parts Manager location, fastener image scale) are stored as Revit
   `GlobalParameters` and read in `SettingsForm.cs` (the `"Parts Manager Location"` parameter is set

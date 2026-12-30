@@ -27,7 +27,8 @@ namespace SettingsForm
 {
     /// <summary>
     /// The GMS Tools "Settings" dialog. Shows/edits the per-project "Parts Manager Location" and
-    /// "Fastener Image Scale" Revit GlobalParameters, several add-in behavior toggles persisted in
+    /// "Fastener Image Scale" Revit GlobalParameters, the schedule export names/folder (see
+    /// <c>ScheduleExport.ScheduleExportSettings</c>), several add-in behavior toggles persisted in
     /// <c>Properties.Settings</c> (warning suppression, unit-line visibility, open-original/open-new
     /// on link, view-name display), and hosts the "Purge Linked Model" and "Batch Update View Names"
     /// utility buttons. Opened modally by <see cref="LaunchForm"/> (wired as the ribbon's Settings
@@ -101,6 +102,8 @@ namespace SettingsForm
                 textBoxPMLocation.Text = partsManagerLocation;
             }
 
+            LoadScheduleExportSettings(!string.IsNullOrWhiteSpace(modelPath));
+
             if (GMSRevitAddin.Properties.Settings.Default.AutoWarningSuppress == true)
             {
                 checkBoxWarningSuppress.Checked = true;
@@ -165,6 +168,57 @@ namespace SettingsForm
             }
         }
 
+        /// <summary>Fills the schedule export fields. Like the Parts Manager field, they are disabled
+        /// when the document isn't a workshared, non-detached project.</summary>
+        private void LoadScheduleExportSettings(bool available)
+        {
+            textBoxSchedule1.Enabled = available;
+            textBoxSchedule2.Enabled = available;
+            textBoxScheduleFolder.Enabled = available;
+            buttonBrowseForScheduleFolder.Enabled = available;
+            if (!available)
+                return;
+
+            Document doc = LaunchForm.docu;
+            textBoxSchedule1.Text = ScheduleExport.ScheduleExportSettings.Read(doc, ScheduleExport.ScheduleExportSettings.Schedule1Parameter);
+            textBoxSchedule2.Text = ScheduleExport.ScheduleExportSettings.Read(doc, ScheduleExport.ScheduleExportSettings.Schedule2Parameter);
+            textBoxScheduleFolder.Text = ScheduleExport.ScheduleExportSettings.ToMappedDrive(
+                ScheduleExport.ScheduleExportSettings.Read(doc, ScheduleExport.ScheduleExportSettings.FolderParameter));
+        }
+
+        /// <summary>Saves the schedule export fields to the project. Returns false, after telling the
+        /// user, if Revit refused (e.g. another user has the parameter checked out).</summary>
+        private bool SaveScheduleExportSettings()
+        {
+            if (!textBoxSchedule1.Enabled)
+                return true;
+
+            try
+            {
+                ScheduleExport.ScheduleExportSettings.Save(LaunchForm.docu, textBoxSchedule1.Text, textBoxSchedule2.Text,
+                    ScheduleExport.ScheduleExportSettings.ToSharePath(textBoxScheduleFolder.Text));
+                return true;
+            }
+            catch (Exception ex)
+            {
+                GMSRevitAddin.GmsUi.ShowError("The schedule export settings could not be saved: " + ex.Message, "GMS Settings", ex);
+                return false;
+            }
+        }
+
+        /// <summary>Lets the user pick the schedule export folder; saved with "Save and Close".</summary>
+        private void buttonBrowseForScheduleFolder_Click(object sender, EventArgs e)
+        {
+            using (var dialog = new FolderBrowserDialog())
+            {
+                dialog.Description = "Select the folder for exported schedules";
+                string current = ScheduleExport.ScheduleExportSettings.ToSharePath(textBoxScheduleFolder.Text);
+                dialog.SelectedPath = Directory.Exists(current) ? current : GMSRevitAddin.GmsPaths.ProjectsFolder;
+                if (dialog.ShowDialog(this) == DialogResult.OK)
+                    textBoxScheduleFolder.Text = ScheduleExport.ScheduleExportSettings.ToMappedDrive(dialog.SelectedPath);
+            }
+        }
+
         /// <summary>Lets the user browse for the Parts Manager Access DB and writes the chosen path
         /// into the "Parts Manager Location" GlobalParameter (consumed by <c>ExportParts.cs</c>).</summary>
         private void buttonBrowseForPM_Click(object sender, EventArgs e)
@@ -198,6 +252,13 @@ namespace SettingsForm
         /// / the "Fastener Image Scale" GlobalParameter, then closes the dialog.</summary>
         private void buttonClose_Click(object sender, EventArgs e)
         {
+            if (!SaveScheduleExportSettings())
+            {
+                // Keep the dialog open so the typed values aren't lost; the window's X still closes it.
+                this.DialogResult = DialogResult.None;
+                return;
+            }
+
             if (checkBoxOpenOrig.Checked)
             {
                 GMSRevitAddin.Properties.Settings.Default.OpenOrig = true;

@@ -48,6 +48,13 @@
             groupBox3 = new System.Windows.Forms.GroupBox();
             buttonPurge = new System.Windows.Forms.Button();
             label3 = new System.Windows.Forms.Label();
+            labelSchedule1 = new System.Windows.Forms.Label();
+            textBoxSchedule1 = new System.Windows.Forms.TextBox();
+            labelSchedule2 = new System.Windows.Forms.Label();
+            textBoxSchedule2 = new System.Windows.Forms.TextBox();
+            labelScheduleFolder = new System.Windows.Forms.Label();
+            textBoxScheduleFolder = new System.Windows.Forms.TextBox();
+            buttonBrowseForScheduleFolder = new System.Windows.Forms.Button();
             groupBox1.SuspendLayout();
             groupBox2.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)numericUpDownFastenerScale).BeginInit();
@@ -86,6 +93,78 @@
             buttonBrowseForPM.UseVisualStyleBackColor = true;
             buttonBrowseForPM.Click += buttonBrowseForPM_Click;
             // 
+            // labelSchedule1
+            // 
+            labelSchedule1.AutoSize = true;
+            labelSchedule1.Font = new System.Drawing.Font("Microsoft Sans Serif", 11.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
+            labelSchedule1.Location = new System.Drawing.Point(9, 104);
+            labelSchedule1.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            labelSchedule1.Name = "labelSchedule1";
+            labelSchedule1.Size = new System.Drawing.Size(290, 29);
+            labelSchedule1.TabIndex = 3;
+            labelSchedule1.Text = "Export Units:";
+            // 
+            // textBoxSchedule1
+            // 
+            textBoxSchedule1.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
+            textBoxSchedule1.Location = new System.Drawing.Point(9, 135);
+            textBoxSchedule1.Margin = new System.Windows.Forms.Padding(4);
+            textBoxSchedule1.Name = "textBoxSchedule1";
+            textBoxSchedule1.Size = new System.Drawing.Size(983, 30);
+            textBoxSchedule1.TabIndex = 4;
+            // 
+            // labelSchedule2
+            // 
+            labelSchedule2.AutoSize = true;
+            labelSchedule2.Font = new System.Drawing.Font("Microsoft Sans Serif", 11.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
+            labelSchedule2.Location = new System.Drawing.Point(9, 176);
+            labelSchedule2.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            labelSchedule2.Name = "labelSchedule2";
+            labelSchedule2.Size = new System.Drawing.Size(290, 29);
+            labelSchedule2.TabIndex = 5;
+            labelSchedule2.Text = "Export Pieces:";
+            // 
+            // textBoxSchedule2
+            // 
+            textBoxSchedule2.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
+            textBoxSchedule2.Location = new System.Drawing.Point(9, 207);
+            textBoxSchedule2.Margin = new System.Windows.Forms.Padding(4);
+            textBoxSchedule2.Name = "textBoxSchedule2";
+            textBoxSchedule2.Size = new System.Drawing.Size(983, 30);
+            textBoxSchedule2.TabIndex = 6;
+            // 
+            // labelScheduleFolder
+            // 
+            labelScheduleFolder.AutoSize = true;
+            labelScheduleFolder.Font = new System.Drawing.Font("Microsoft Sans Serif", 11.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
+            labelScheduleFolder.Location = new System.Drawing.Point(9, 248);
+            labelScheduleFolder.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            labelScheduleFolder.Name = "labelScheduleFolder";
+            labelScheduleFolder.Size = new System.Drawing.Size(290, 29);
+            labelScheduleFolder.TabIndex = 7;
+            labelScheduleFolder.Text = "Schedule Export Folder:";
+            // 
+            // textBoxScheduleFolder
+            // 
+            textBoxScheduleFolder.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
+            textBoxScheduleFolder.Location = new System.Drawing.Point(9, 279);
+            textBoxScheduleFolder.Margin = new System.Windows.Forms.Padding(4);
+            textBoxScheduleFolder.Name = "textBoxScheduleFolder";
+            textBoxScheduleFolder.Size = new System.Drawing.Size(860, 30);
+            textBoxScheduleFolder.TabIndex = 8;
+            // 
+            // buttonBrowseForScheduleFolder
+            // 
+            buttonBrowseForScheduleFolder.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
+            buttonBrowseForScheduleFolder.Location = new System.Drawing.Point(880, 274);
+            buttonBrowseForScheduleFolder.Margin = new System.Windows.Forms.Padding(4);
+            buttonBrowseForScheduleFolder.Name = "buttonBrowseForScheduleFolder";
+            buttonBrowseForScheduleFolder.Size = new System.Drawing.Size(112, 38);
+            buttonBrowseForScheduleFolder.TabIndex = 9;
+            buttonBrowseForScheduleFolder.Text = "Select";
+            buttonBrowseForScheduleFolder.UseVisualStyleBackColor = true;
+            buttonBrowseForScheduleFolder.Click += buttonBrowseForScheduleFolder_Click;
+            // 
             // openFileDialog1
             // 
             openFileDialog1.DefaultExt = "accdb";
@@ -98,7 +177,7 @@
             // 
             buttonClose.DialogResult = System.Windows.Forms.DialogResult.Cancel;
             buttonClose.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
-            buttonClose.Location = new System.Drawing.Point(830, 594);
+            buttonClose.Location = new System.Drawing.Point(830, 810);
             buttonClose.Margin = new System.Windows.Forms.Padding(4);
             buttonClose.Name = "buttonClose";
             buttonClose.Size = new System.Drawing.Size(176, 40);
@@ -113,7 +192,7 @@
             // not a field the user edits. Sits on the same row as buttonClose, to its left, since
             // that row otherwise has a lot of empty width and this form has no room to spare below.
             textBoxBuildInfo.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
-            textBoxBuildInfo.Location = new System.Drawing.Point(12, 597);
+            textBoxBuildInfo.Location = new System.Drawing.Point(12, 813);
             textBoxBuildInfo.Margin = new System.Windows.Forms.Padding(4);
             textBoxBuildInfo.Name = "textBoxBuildInfo";
             textBoxBuildInfo.ReadOnly = true;
@@ -126,12 +205,19 @@
             groupBox1.Controls.Add(textBoxPMLocation);
             groupBox1.Controls.Add(label1);
             groupBox1.Controls.Add(buttonBrowseForPM);
+            groupBox1.Controls.Add(labelSchedule1);
+            groupBox1.Controls.Add(textBoxSchedule1);
+            groupBox1.Controls.Add(labelSchedule2);
+            groupBox1.Controls.Add(textBoxSchedule2);
+            groupBox1.Controls.Add(labelScheduleFolder);
+            groupBox1.Controls.Add(textBoxScheduleFolder);
+            groupBox1.Controls.Add(buttonBrowseForScheduleFolder);
             groupBox1.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
             groupBox1.Location = new System.Drawing.Point(12, 18);
             groupBox1.Margin = new System.Windows.Forms.Padding(4);
             groupBox1.Name = "groupBox1";
             groupBox1.Padding = new System.Windows.Forms.Padding(4);
-            groupBox1.Size = new System.Drawing.Size(1002, 123);
+            groupBox1.Size = new System.Drawing.Size(1002, 339);
             groupBox1.TabIndex = 0;
             groupBox1.TabStop = false;
             groupBox1.Text = "Project-wide Settings:";
@@ -147,7 +233,7 @@
             groupBox2.Controls.Add(label2);
             groupBox2.Controls.Add(checkBoxWarningSuppress);
             groupBox2.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
-            groupBox2.Location = new System.Drawing.Point(12, 152);
+            groupBox2.Location = new System.Drawing.Point(12, 368);
             groupBox2.Margin = new System.Windows.Forms.Padding(4);
             groupBox2.Name = "groupBox2";
             groupBox2.Padding = new System.Windows.Forms.Padding(4);
@@ -261,7 +347,7 @@
             groupBox3.Controls.Add(buttonPurge);
             groupBox3.Controls.Add(label3);
             groupBox3.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
-            groupBox3.Location = new System.Drawing.Point(12, 476);
+            groupBox3.Location = new System.Drawing.Point(12, 692);
             groupBox3.Margin = new System.Windows.Forms.Padding(4);
             groupBox3.Name = "groupBox3";
             groupBox3.Padding = new System.Windows.Forms.Padding(4);
@@ -297,7 +383,7 @@
             AutoScaleDimensions = new System.Drawing.SizeF(144F, 144F);
             AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             CancelButton = buttonClose;
-            ClientSize = new System.Drawing.Size(1026, 639);
+            ClientSize = new System.Drawing.Size(1026, 855);
             Controls.Add(groupBox3);
             Controls.Add(groupBox2);
             Controls.Add(groupBox1);
@@ -306,9 +392,9 @@
             Icon = (System.Drawing.Icon)resources.GetObject("$this.Icon");
             Margin = new System.Windows.Forms.Padding(4);
             MaximizeBox = false;
-            MaximumSize = new System.Drawing.Size(1060, 695);
+            MaximumSize = new System.Drawing.Size(1060, 911);
             MinimizeBox = false;
-            MinimumSize = new System.Drawing.Size(1030, 665);
+            MinimumSize = new System.Drawing.Size(1030, 881);
             Name = "SettingsForm";
             Padding = new System.Windows.Forms.Padding(8);
             SizeGripStyle = System.Windows.Forms.SizeGripStyle.Hide;
@@ -330,6 +416,13 @@
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.TextBox textBoxPMLocation;
         private System.Windows.Forms.Button buttonBrowseForPM;
+        private System.Windows.Forms.Label labelSchedule1;
+        private System.Windows.Forms.TextBox textBoxSchedule1;
+        private System.Windows.Forms.Label labelSchedule2;
+        private System.Windows.Forms.TextBox textBoxSchedule2;
+        private System.Windows.Forms.Label labelScheduleFolder;
+        private System.Windows.Forms.TextBox textBoxScheduleFolder;
+        private System.Windows.Forms.Button buttonBrowseForScheduleFolder;
         private System.Windows.Forms.OpenFileDialog openFileDialog1;
         private System.Windows.Forms.Button buttonClose;
         private System.Windows.Forms.TextBox textBoxBuildInfo;
